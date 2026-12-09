@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>31.12.2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #100f0e;
+      background-image:
+        radial-gradient(ellipse at 50% 38%, rgba(255, 222, 180, 0.085) 0%, rgba(16, 15, 14, 0) 56%),
+        radial-gradient(circle at 50% 50%, #191715 0%, #0b0a09 100%);
+      color: #ede7dd;
+      font-family: "Lora", Georgia, serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .status-bar {
+      position: relative;
+      z-index: 2;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #9b9286;
+      letter-spacing: 0.35px;
+      margin-bottom: 28px;
+      height: 20px;
+      text-align: center;
+      transition: opacity 0.35s ease;
+    }
+
+    /* --- PAKET SAHNESİ --- */
+    .parcel-scene {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 456px;
+      height: 312px;
+      perspective: 1400px;
+      user-select: none;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .parcel-scene.closing {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .parcel-shadow {
+      position: absolute;
+      inset: 16px 8px -22px 8px;
+      background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.85) 35%, rgba(0, 0, 0, 0) 78%);
+      filter: blur(22px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .parcel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #3b2d20 0%, #2a1f15 100%);
+      border-radius: 3px;
+      box-shadow:
+        0 1px 0 rgba(255, 232, 200, 0.08),
+        0 9px 0 #3f2f20,
+        0 10px 0 #261b12,
+        0 14px 20px rgba(0, 0, 0, 0.72),
+        0 30px 55px rgba(0, 0, 0, 0.6);
+      transform-style: preserve-3d;
+      z-index: 1;
+    }
+
+    .inside-preview {
+      position: absolute;
+      inset: 14px;
+      background: #1b1916;
+      border: 1px solid #302b25;
+      border-radius: 2px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 11px;
+      z-index: 1;
+      opacity: 0.35;
+      transform: scale(0.96);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .parcel.unwrapped .inside-preview {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .preview-line {
+      height: 7px;
+      background: #2c2823;
+      border-radius: 2px;
+    }
+
+    .flap-left, .flap-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background-color: #9e7d57;
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)' opacity='0.16'/%3E%3C/svg%3E"),
+        radial-gradient(circle at 35% 25%, rgba(255, 238, 212, 0.18) 0%, rgba(0, 0, 0, 0) 65%),
+        linear-gradient(155deg, rgba(255, 240, 218, 0.12) 0%, rgba(55, 35, 16, 0.18) 100%);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+      z-index: 2;
+      backface-visibility: hidden;
+    }
+
+    .flap-left {
+      left: 0;
+      border-radius: 3px 0 0 3px;
+      border-top: 1px solid rgba(255, 238, 212, 0.28);
+      border-left: 1px solid rgba(255, 238, 212, 0.16);
+      border-bottom: 1px solid rgba(35, 20, 8, 0.48);
+      border-right: 1px solid rgba(28, 16, 6, 0.58);
+      box-shadow:
+        inset 12px 12px 28px rgba(255, 235, 205, 0.06),
+        inset -8px 0 14px rgba(32, 18, 6, 0.16),
+        inset 0 -10px 18px rgba(32, 18, 6, 0.14);
+      transform-origin: left center;
+    }
+
+    .flap-right {
+      right: 0;
+      border-radius: 0 3px 3px 0;
+      border-top: 1px solid rgba(255, 238, 212, 0.24);
+      border-right: 1px solid rgba(35, 20, 8, 0.45);
+      border-bottom: 1px solid rgba(35, 20, 8, 0.48);
+      border-left: 1px solid rgba(255, 236, 208, 0.22);
+      box-shadow:
+        inset 6px 0 12px rgba(32, 18, 6, 0.1),
+        inset -10px -10px 22px rgba(32, 18, 6, 0.18);
+      transform-origin: right center;
+    }
+
+    .parcel.unwrapped .flap-left {
+      transform: rotateY(-125deg);
+      opacity: 0.2;
+    }
+
+    .parcel.unwrapped .flap-right {
+      transform: rotateY(125deg);
+      opacity: 0.2;
+    }
+
+    /* Yarı Saydam Doğal Maskeleme Bantları */
+    .tape {
+      position: absolute;
+      left: 50%;
+      width: 98px;
+      height: 28px;
+      background-color: rgba(235, 221, 194, 0.52);
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)' opacity='0.14'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, rgba(255, 250, 238, 0.35) 0%, rgba(210, 192, 162, 0.25) 100%);
+      clip-path: polygon(
+        2% 1%, 98% 0%, 100% 19%, 97% 37%, 100% 56%, 98% 78%, 99% 97%,
+        1% 100%, 3% 81%, 0% 62%, 3% 40%, 0% 20%
+      );
+      filter: drop-shadow(0 1px 2px rgba(24, 14, 5, 0.35));
+      transform: translateX(-50%) rotate(-1.5deg);
+      z-index: 4;
+      cursor: pointer;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, background-color 0.2s ease, filter 0.2s ease;
+    }
+
+    .tape-top {
+      top: 48px;
+    }
+
+    .tape-bottom {
+      bottom: 48px;
+      transform: translateX(-50%) rotate(2.1deg);
+    }
+
+    .tape.ready:hover {
+      background-color: rgba(246, 236, 214, 0.72);
+      filter: drop-shadow(0 4px 6px rgba(20, 12, 4, 0.42));
+      transform: translateX(-50%) rotate(-1.5deg) translateY(-1px);
+    }
+
+    .tape-bottom.ready:hover {
+      transform: translateX(-50%) rotate(2.1deg) translateY(-1px);
+    }
+
+    .tape.peeled {
+      transform: translateX(52px) translateY(-18px) rotate(18deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Kumaş Kurdele & Fiyonk Katmanı */
+    .ribbon-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .ribbon-layer.untied {
+      opacity: 0;
+      transform: scale(1.05);
+      pointer-events: none;
+    }
+
+    .ribbon-h, .ribbon-v {
+      position: absolute;
+      background-color: #7a1c22;
+    }
+
+    .ribbon-h {
+      top: 50%;
+      left: -2px;
+      right: -2px;
+      height: 22px;
+      transform: translateY(-50%);
+      background-image:
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0px, rgba(0, 0, 0, 0.08) 1px, transparent 1px, transparent 3px),
+        linear-gradient(90deg, rgba(20, 4, 5, 0.55) 0%, rgba(20, 4, 5, 0) 4%, rgba(20, 4, 5, 0) 96%, rgba(20, 4, 5, 0.55) 100%),
+        linear-gradient(180deg, #9c2b32 0%, #7d1e24 45%, #5b1318 100%);
+      box-shadow:
+        0 1px 0 rgba(255, 220, 210, 0.14) inset,
+        0 -1px 0 rgba(30, 5, 6, 0.4) inset,
+        0 4px 10px rgba(18, 8, 4, 0.52),
+        0 1px 2px rgba(18, 8, 4, 0.45);
+      border-radius: 1px;
+    }
+
+    .ribbon-v {
+      left: 50%;
+      top: -2px;
+      bottom: -9px;
+      width: 22px;
+      transform: translateX(-50%);
+      background-image:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.08) 0px, rgba(0, 0, 0, 0.08) 1px, transparent 1px, transparent 3px),
+        linear-gradient(180deg, rgba(20, 4, 5, 0.5) 0%, rgba(20, 4, 5, 0) 4%, rgba(20, 4, 5, 0) 93%, rgba(15, 3, 4, 0.65) 97%, #3e0b0f 100%),
+        linear-gradient(90deg, #9c2b32 0%, #7d1e24 45%, #5b1318 100%);
+      box-shadow:
+        1px 0 0 rgba(255, 220, 210, 0.14) inset,
+        -1px 0 0 rgba(30, 5, 6, 0.4) inset,
+        4px 0 10px rgba(18, 8, 4, 0.45),
+        -2px 0 6px rgba(18, 8, 4, 0.3);
+      border-radius: 1px;
+    }
+
+    .ribbon-h::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 3px;
+      bottom: 3px;
+      border-top: 1px dashed rgba(255, 226, 205, 0.22);
+      border-bottom: 1px dashed rgba(255, 226, 205, 0.22);
+      pointer-events: none;
+    }
+
+    .ribbon-v::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 8px;
+      left: 3px;
+      right: 3px;
+      border-left: 1px dashed rgba(255, 226, 205, 0.22);
+      border-right: 1px dashed rgba(255, 226, 205, 0.22);
+      pointer-events: none;
+    }
+
+    .bow-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 8;
+      filter: drop-shadow(0 6px 10px rgba(14, 5, 3, 0.55));
+    }
+
+    .bow-loop-group {
+      transition: opacity 0.35s ease;
+    }
+
+    .bow-loop-group.released {
+      opacity: 0;
+    }
+
+    .pull-zone {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      touch-action: none;
+      z-index: 10;
+    }
+
+    .pull-zone:active {
+      cursor: grabbing;
+    }
+
+    .pull-zone.done {
+      pointer-events: none;
+    }
+
+    /* --- MEKTUP KÂĞIDI (DARK TEMA) --- */
+    .letter-wrap {
+      position: relative;
+      z-index: 2;
+      display: none;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .letter-wrap.visible {
+      display: block;
+      animation: letterRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes letterRise {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .letter-sheet {
+      background-color: #1b1916;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.035'/%3E%3C/svg%3E");
+      border: 1px solid #35302a;
+      border-radius: 3px;
+      padding: 40px 36px 38px;
+      box-shadow:
+        0 1px 0 rgba(255, 240, 220, 0.05) inset,
+        0 26px 60px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    .letter-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: #9c9385;
+      padding-bottom: 18px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid #2e2a24;
+    }
+
+    .letter-meta .holiday-mark {
+      color: #c94e45;
+    }
+
+    .letter-text p {
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.84;
+      color: #eae4da;
+      margin-bottom: 20px;
+    }
+
+    .letter-text p:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 520px) {
+      .parcel-scene { height: 275px; }
+      .letter-sheet { padding: 28px 22px 28px; }
+      .letter-text p { font-size: 15.5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="status-bar" id="statusBar">1/2 — fiyongu çözmek için iki kurdele ucunu da tutup çek</div>
+
+  <!-- 1. AŞAMA: YILBAŞI PAKETİ -->
+  <div class="parcel-scene" id="parcelScene">
+    <div class="parcel-shadow"></div>
+    <div class="parcel" id="parcel">
+      <div class="inside-preview">
+        <div class="preview-line" style="width: 38%;"></div>
+        <div class="preview-line" style="width: 92%;"></div>
+        <div class="preview-line" style="width: 84%;"></div>
+        <div class="preview-line" style="width: 78%;"></div>
+        <div class="preview-line" style="width: 58%;"></div>
+      </div>
+
+      <div class="flap-left"></div>
+      <div class="flap-right"></div>
+
+      <div class="tape tape-top" id="tape1" title="Bandı sök"></div>
+      <div class="tape tape-bottom" id="tape2" title="Bandı sök"></div>
+
+      <div class="ribbon-layer" id="ribbonLayer">
+        <div class="ribbon-h"></div>
+        <div class="ribbon-v"></div>
+
+        <svg class="bow-svg" id="bowSvg">
+          <defs>
+            <linearGradient id="loopOuterL" x1="100%" y1="20%" x2="0%" y2="85%">
+              <stop offset="0%" stop-color="#69161b" />
+              <stop offset="40%" stop-color="#a83037" />
+              <stop offset="82%" stop-color="#7c1d23" />
+              <stop offset="100%" stop-color="#4e0f13" />
+            </linearGradient>
+            <linearGradient id="loopOuterR" x1="0%" y1="20%" x2="100%" y2="85%">
+              <stop offset="0%" stop-color="#69161b" />
+              <stop offset="40%" stop-color="#a83037" />
+              <stop offset="82%" stop-color="#7c1d23" />
+              <stop offset="100%" stop-color="#4e0f13" />
+            </linearGradient>
+            <linearGradient id="loopInner" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#33080b" />
+              <stop offset="100%" stop-color="#5c1217" />
+            </linearGradient>
+            <linearGradient id="tailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#611419" />
+              <stop offset="45%" stop-color="#9c2a31" />
+              <stop offset="100%" stop-color="#6e181e" />
+            </linearGradient>
+            <linearGradient id="knotGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#b0363d" />
+              <stop offset="50%" stop-color="#801e24" />
+              <stop offset="100%" stop-color="#470d11" />
+            </linearGradient>
+          </defs>
+
+          <!-- V Kesimli Kurdele Kuyrukları -->
+          <path id="leftTail" fill="url(#tailGrad)" stroke="#420c10" stroke-width="0.9" />
+          <path id="rightTail" fill="url(#tailGrad)" stroke="#420c10" stroke-width="0.9" />
+
+          <!-- Sol Halka Grubu -->
+          <g class="bow-loop-group" id="leftLoopGroup">
+            <path id="leftLoop" fill="url(#loopOuterL)" stroke="#420c10" stroke-width="1" />
+            <path id="leftInner" fill="url(#loopInner)" opacity="0.85" />
+            <path id="leftCrease" fill="none" stroke="rgba(255,215,205,0.22)" stroke-width="1.2" stroke-linecap="round" />
+          </g>
+
+          <!-- Sağ Halka Grubu -->
+          <g class="bow-loop-group" id="rightLoopGroup">
+            <path id="rightLoop" fill="url(#loopOuterR)" stroke="#420c10" stroke-width="1" />
+            <path id="rightInner" fill="url(#loopInner)" opacity="0.85" />
+            <path id="rightCrease" fill="none" stroke="rgba(255,215,205,0.22)" stroke-width="1.2" stroke-linecap="round" />
+          </g>
+
+          <!-- Merkez Kumaş Düğüm -->
+          <rect id="bowCenter" width="24" height="24" rx="7" fill="url(#knotGrad)" stroke="#3d0b0e" stroke-width="1" />
+        </svg>
+
+        <div class="pull-zone" id="pullZoneLeft" title="Tut ve çek" aria-label="Sol kurdele ucunu çek"></div>
+        <div class="pull-zone" id="pullZoneRight" title="Tut ve çek" aria-label="Sağ kurdele ucunu çek"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. AŞAMA: MEKTUP -->
+  <div class="letter-wrap" id="letterWrap">
+    <div class="letter-sheet">
+      <div class="letter-meta">
+        <span>31.12.2026 — 22:00</span>
+        <span class="holiday-mark">2026 → 2027</span>
+      </div>
+
+      <div class="letter-text">
+        <p>Bu yazıyı ve hediyeyi yılbaşından bayağı önce hazırlayıp belirlediğim tarihte sana ulaşacak şekilde ayarlamıştım. Mesajı aldığın o gece geldiğinde aramızda tam olarak neler dönmüş olur, nasıl bir noktada oluruz hiç kestiremiyorum ama içimden geçenleri buraya yazmak istedim.</p>
+
+        <p>Gerçekten çok iyi, samimi ve kalbi güzel bir insansın. Seninle vakit geçirmek, muhabbet etmek, bir şeyleri paylaşmak bana çok iyi geldi. Daha önce hiç yaşamadığım, içimi ısıtan güzel bir his oluştu.</p>
+
+        <p>Aramızdaki akışın ve senin bana hissettirdiklerinin bende ayrı bir yeri olduğunu bilmeni isterim. Seni hiç sıkmak istemiyorum.</p>
+
+        <p>Yeni yılın sana çok iyi gelmesini diliyorummm. Umarım istediğin bölümü kazanabilirsin ve ileride çok ama çok iyi yerlere gelirsin. İstek listende gördüğüm için bunu almıştım ama içine sinmezse veya başka bir şey istersen iade edip yerine farklı bir oyun alırız. &lt;3 &lt;3 &lt;3</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const statusBar = document.getElementById("statusBar");
+    const parcelScene = document.getElementById("parcelScene");
+    const parcel = document.getElementById("parcel");
+    const ribbonLayer = document.getElementById("ribbonLayer");
+
+    const leftLoopGroup = document.getElementById("leftLoopGroup");
+    const rightLoopGroup = document.getElementById("rightLoopGroup");
+    const leftLoop = document.getElementById("leftLoop");
+    const rightLoop = document.getElementById("rightLoop");
+    const leftInner = document.getElementById("leftInner");
+    const rightInner = document.getElementById("rightInner");
+    const leftCrease = document.getElementById("leftCrease");
+    const rightCrease = document.getElementById("rightCrease");
+    const leftTail = document.getElementById("leftTail");
+    const rightTail = document.getElementById("rightTail");
+    const bowCenter = document.getElementById("bowCenter");
+
+    const pullZoneLeft = document.getElementById("pullZoneLeft");
+    const pullZoneRight = document.getElementById("pullZoneRight");
+    const tape1 = document.getElementById("tape1");
+    const tape2 = document.getElementById("tape2");
+    const letterWrap = document.getElementById("letterWrap");
+
+    let untied = false;
+    let peeledCount = 0;
+    let activeSide = null; // "left" | "right" | null
+
+    let cx = 0, cy = 0;
+    let idlePhase = 0;
+
+    const tails = {
+      left: { restX: 0, restY: 0, x: 0, y: 0, released: false },
+      right: { restX: 0, restY: 0, x: 0, y: 0, released: false }
+    };
+
+    function buildSwallowtailPath(p0, p1, p2, wStart, wEnd) {
+      const steps = 12;
+      const leftPts = [];
+      const rightPts = [];
+      let endTx = 0, endTy = 0;
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        const x = mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x;
+        const y = mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y;
+
+        const dx = 2 * mt * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+        const dy = 2 * mt * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+        const len = Math.hypot(dx, dy) || 1;
+        const tx = dx / len;
+        const ty = dy / len;
+        const nx = -ty;
+        const ny = tx;
+
+        if (i === steps) {
+          endTx = tx;
+          endTy = ty;
+        }
+
+        const hw = (wStart + (wEnd - wStart) * t) / 2;
+        leftPts.push(`${(x + nx * hw).toFixed(1)} ${(y + ny * hw).toFixed(1)}`);
+        rightPts.unshift(`${(x - nx * hw).toFixed(1)} ${(y - ny * hw).toFixed(1)}`);
+      }
+
+      const notchX = (p2.x - endTx * 9).toFixed(1);
+      const notchY = (p2.y - endTy * 9).toFixed(1);
+
+      return `M ${leftPts[0]} L ${leftPts.slice(1).join(" L ")} L ${notchX} ${notchY} L ${rightPts.join(" L ")} Z`;
+    }
+
+    function getThreshold() {
+      return Math.min(172, Math.max(132, parcel.clientWidth * 0.39));
+    }
+
+    function initBow() {
+      const rect = parcel.getBoundingClientRect();
+      cx = rect.width / 2;
+      cy = rect.height / 2;
+
+      tails.left.restX = cx - 64;
+      tails.left.restY = cy + 62;
+      tails.right.restX = cx + 64;
+      tails.right.restY = cy + 62;
+
+      if (activeSide !== "left") {
+        tails.left.x = tails.left.released ? cx - 44 : tails.left.restX;
+        tails.left.y = tails.left.released ? cy + 92 : tails.left.restY;
+      }
+      if (activeSide !== "right") {
+        tails.right.x = tails.right.released ? cx + 44 : tails.right.restX;
+        tails.right.y = tails.right.released ? cy + 92 : tails.right.restY;
+      }
+      renderBow();
+    }
+
+    function renderBow() {
+      const threshold = getThreshold();
+      const leftDist = Math.hypot(tails.left.x - cx, tails.left.y - cy);
+      const rightDist = Math.hypot(tails.right.x - cx, tails.right.y - cy);
+
+      const leftTension = tails.left.released ? 1 : Math.max(0, Math.min(1, (leftDist - 89) / (threshold - 89)));
+      const rightTension = tails.right.released ? 1 : Math.max(0, Math.min(1, (rightDist - 89) / (threshold - 89)));
+
+      const sL = 1 - leftTension * 0.62;
+      const sR = 1 - rightTension * 0.62;
+
+      // Düğüm tam çözülmek üzereyken hafif gerilim titreşimi
+      const activeTension = activeSide === "left" ? leftTension : activeSide === "right" ? rightTension : 0;
+      const jitterX = activeTension > 0.55 ? (Math.random() - 0.5) * 2.4 * activeTension : 0;
+      const jitterY = activeTension > 0.55 ? (Math.random() - 0.5) * 2.4 * activeTension : 0;
+      const kCx = cx + jitterX;
+      const kCy = cy + jitterY;
+
+      // Sol Halka
+      const lxL = 60 * sL;
+      const lyL = 36 * sL;
+      leftLoop.setAttribute("d",
+        `M ${kCx - 2} ${kCy - 2}
+         C ${kCx - lxL * 0.65} ${kCy - lyL * 1.28}, ${kCx - lxL * 1.32} ${kCy - lyL * 0.35}, ${kCx - lxL * 1.02} ${kCy + lyL * 0.42}
+         C ${kCx - lxL * 0.72} ${kCy + lyL * 1.05}, ${kCx - lxL * 0.18} ${kCy + lyL * 0.32}, ${kCx - 2} ${kCy + 3} Z`
+      );
+      leftInner.setAttribute("d",
+        `M ${kCx - 8 * sL} ${kCy + 1}
+         C ${kCx - lxL * 0.52} ${kCy - lyL * 0.48}, ${kCx - lxL * 0.88} ${kCy - lyL * 0.05}, ${kCx - lxL * 0.72} ${kCy + lyL * 0.28}
+         C ${kCx - lxL * 0.55} ${kCy + lyL * 0.52}, ${kCx - lxL * 0.2} ${kCy + lyL * 0.15}, ${kCx - 8 * sL} ${kCy + 1} Z`
+      );
+      leftCrease.setAttribute("d", `M ${kCx - 12 * sL} ${kCy - 4 * sL} Q ${kCx - lxL * 0.6} ${kCy - lyL * 0.82} ${kCx - lxL * 0.92} ${kCy - lyL * 0.12}`);
+
+      // Sağ Halka
+      const lxR = 60 * sR;
+      const lyR = 36 * sR;
+      rightLoop.setAttribute("d",
+        `M ${kCx + 2} ${kCy - 2}
+         C ${kCx + lxR * 0.65} ${kCy - lyR * 1.28}, ${kCx + lxR * 1.32} ${kCy - lyR * 0.35}, ${kCx + lxR * 1.02} ${kCy + lyR * 0.42}
+         C ${kCx + lxR * 0.72} ${kCy + lyR * 1.05}, ${kCx + lxR * 0.18} ${kCy + lyR * 0.32}, ${kCx + 2} ${kCy + 3} Z`
+      );
+      rightInner.setAttribute("d",
+        `M ${kCx + 8 * sR} ${kCy + 1}
+         C ${kCx + lxR * 0.52} ${kCy - lyR * 0.48}, ${kCx + lxR * 0.88} ${kCy - lyR * 0.05}, ${kCx + lxR * 0.72} ${kCy + lyR * 0.28}
+         C ${kCx + lxR * 0.55} ${kCy + lyR * 0.52}, ${kCx + lxR * 0.2} ${kCy + lyR * 0.15}, ${kCx + 8 * sR} ${kCy + 1} Z`
+      );
+      rightCrease.setAttribute("d", `M ${kCx + 12 * sR} ${kCy - 4 * sR} Q ${kCx + lxR * 0.6} ${kCy - lyR * 0.82} ${kCx + lxR * 0.92} ${kCy - lyR * 0.12}`);
+
+      // Sol Kuyruk
+      const midLX = (kCx + tails.left.x) / 2;
+      const midLY = (kCy + tails.left.y) / 2 + (activeSide === "left" ? 3 : 16);
+      leftTail.setAttribute("d", buildSwallowtailPath(
+        { x: kCx - 4, y: kCy + 5 },
+        { x: midLX, y: midLY },
+        { x: tails.left.x, y: tails.left.y },
+        13, 19
+      ));
+
+      // Sağ Kuyruk
+      const midRX = (kCx + tails.right.x) / 2;
+      const midRY = (kCy + tails.right.y) / 2 + (activeSide === "right" ? 3 : 16);
+      rightTail.setAttribute("d", buildSwallowtailPath(
+        { x: kCx + 4, y: kCy + 5 },
+        { x: midRX, y: midRY },
+        { x: tails.right.x, y: tails.right.y },
+        13, 19
+      ));
+
+      // Merkez Düğüm (bir taraf çözülünce biraz küçülür)
+      const knotSize = (tails.left.released || tails.right.released) ? 20 : 24;
+      bowCenter.setAttribute("width", knotSize);
+      bowCenter.setAttribute("height", knotSize);
+      bowCenter.setAttribute("x", kCx - knotSize / 2);
+      bowCenter.setAttribute("y", kCy - knotSize / 2);
+
+      pullZoneLeft.style.left = tails.left.x + "px";
+      pullZoneLeft.style.top = tails.left.y + "px";
+      pullZoneRight.style.left = tails.right.x + "px";
+      pullZoneRight.style.top = tails.right.y + "px";
+    }
+
+    function animateIdle() {
+      if (!untied) {
+        idlePhase += 0.045;
+        if (activeSide !== "left" && !tails.left.released) {
+          tails.left.x = tails.left.restX + Math.sin(idlePhase + 1.2) * 3;
+          tails.left.y = tails.left.restY + Math.cos(idlePhase * 0.85) * 2;
+        }
+        if (activeSide !== "right" && !tails.right.released) {
+          tails.right.x = tails.right.restX + Math.sin(idlePhase) * 3;
+          tails.right.y = tails.right.restY + Math.cos(idlePhase * 0.85) * 2;
+        }
+        renderBow();
+        requestAnimationFrame(animateIdle);
+      }
+    }
+
+    window.addEventListener("resize", initBow);
+    initBow();
+    animateIdle();
+
+    function getPointer(e) {
+      const rect = parcel.getBoundingClientRect();
+      const px = e.touches ? e.touches[0].clientX : e.clientX;
+      const py = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: px - rect.left, y: py - rect.top };
+    }
+
+    function startPull(side) {
+      if (untied || tails[side].released) return;
+      activeSide = side;
+    }
+
+    function movePull(e) {
+      if (!activeSide || untied) return;
+      const t = tails[activeSide];
+      const p = getPointer(e);
+
+      // Çekiş direnci: belli mesafeden sonra kumaş geriliyormuş gibi ağırlaşır
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      const rawDist = Math.hypot(dx, dy) || 1;
+      const baseDist = 89;
+      const resistedDist = rawDist > baseDist ? baseDist + (rawDist - baseDist) * 0.58 : rawDist;
+
+      t.x = cx + (dx / rawDist) * resistedDist;
+      t.y = cy + (dy / rawDist) * resistedDist;
+      renderBow();
+
+      if (resistedDist >= getThreshold()) {
+        releaseSide(activeSide);
+      }
+    }
+
+    function endPull() {
+      if (!activeSide || untied) return;
+      const t = tails[activeSide];
+      activeSide = null;
+      if (!t.released) {
+        t.x = t.restX;
+        t.y = t.restY;
+        renderBow();
+      }
+    }
+
+    function releaseSide(side) {
+      tails[side].released = true;
+      activeSide = null;
+
+      if (side === "left") {
+        leftLoopGroup.classList.add("released");
+        pullZoneLeft.classList.add("done");
+        tails.left.x = cx - 44;
+        tails.left.y = cy + 92;
+      } else {
+        rightLoopGroup.classList.add("released");
+        pullZoneRight.classList.add("done");
+        tails.right.x = cx + 44;
+        tails.right.y = cy + 92;
+      }
+
+      renderBow();
+
+      if (tails.left.released && tails.right.released) {
+        setTimeout(untieRibbon, 240);
+      } else {
+        statusBar.textContent = "1/2 — şimdi diğer kurdele ucunu da çek";
+      }
+    }
+
+    function untieRibbon() {
+      untied = true;
+      ribbonLayer.classList.add("untied");
+      tape1.classList.add("ready");
+      tape2.classList.add("ready");
+      statusBar.textContent = "2/2 — şimdi iki bandı da tıklayıp sök";
+    }
+
+    pullZoneLeft.addEventListener("mousedown", () => startPull("left"));
+    pullZoneRight.addEventListener("mousedown", () => startPull("right"));
+    window.addEventListener("mousemove", movePull);
+    window.addEventListener("mouseup", endPull);
+
+    pullZoneLeft.addEventListener("touchstart", () => startPull("left"), { passive: true });
+    pullZoneRight.addEventListener("touchstart", () => startPull("right"), { passive: true });
+    window.addEventListener("touchmove", movePull, { passive: true });
+    window.addEventListener("touchend", endPull);
+
+    // 2. Adım: Bantları sök ve kutuyu aç
+    function peelTape(tapeEl) {
+      if (!untied || tapeEl.classList.contains("peeled")) return;
+      tapeEl.classList.add("peeled");
+      peeledCount++;
+
+      if (peeledCount === 1) {
+        statusBar.textContent = "diğer bandı da sök";
+      } else if (peeledCount === 2) {
+        statusBar.style.opacity = "0";
+        setTimeout(() => {
+          parcel.classList.add("unwrapped");
+          setTimeout(() => {
+            parcelScene.classList.add("closing");
+            setTimeout(() => {
+              parcelScene.style.display = "none";
+              statusBar.style.display = "none";
+              letterWrap.classList.add("visible");
+            }, 480);
+          }, 720);
+        }, 220);
+      }
+    }
+
+    tape1.addEventListener("click", () => peelTape(tape1));
+    tape2.addEventListener("click", () => peelTape(tape2));
+  </script>
+</body>
+</html>
